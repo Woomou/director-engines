@@ -1,0 +1,78 @@
+{
+  "version": "0.1",
+  "sceneId": "scene_001",
+  "title": "办公室争执",
+  "assets": {
+    "location": "modern_office_night",
+    "actors": {
+      "actor_a": {
+        "displayName": "林舟",
+        "model": "models/Humans/Group01/male_07.mdl"
+      },
+      "actor_b": {
+        "displayName": "许然",
+        "model": "models/Humans/Group01/female_01.mdl"
+      }
+    },
+    "props": {
+      "phone": {
+        "model": "models/props_lab/citizenradio.mdl"
+      }
+    }
+  },
+  "vrchat": {
+    "parameterMap": {
+      "actor_a.emotion.nervous": "ActorA_Nervous",
+      "actor_a.action.sit": "ActorA_Sit",
+      "camera.slow_push_in": "Camera_SlowPushIn"
+    }
+  },
+  "beats": [
+    {
+      "shotId": "shot_001",
+      "durationSec": 6,
+      "dialogue": "你真的确定要这么做吗？",
+      "camera": {
+        "preset": "medium",
+        "target": "actor_a",
+        "movement": "slow_push_in"
+      },
+      "actors": [
+        {
+          "id": "actor_a",
+          "role": "lead",
+          "emotion": "nervous",
+          "action": "sit",
+          "position": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          }
+        },
+        {
+          "id": "actor_b",
+          "role": "support",
+          "emotion": "silent",
+          "action": "stand",
+          "position": {
+            "x": 90,
+            "y": 30,
+            "z": 0
+          }
+        }
+      ],
+      "props": [
+        {
+          "id": "phone",
+          "state": "screen_on",
+          "position": {
+            "x": 18,
+            "y": 12,
+            "z": 40
+          }
+        }
+      ]
+    }
+  ]
+}
+
