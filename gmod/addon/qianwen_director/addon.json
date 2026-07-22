@@ -1,0 +1,6 @@
+{
+  "title": "Qianwen Director",
+  "type": "tool",
+  "tags": ["fun", "movie"],
+  "ignore": ["*.psd", "*.blend"]
+}
