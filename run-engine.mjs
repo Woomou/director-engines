@@ -61,6 +61,7 @@ const adapter = await loadAdapter(args.engine);
 if (typeof adapter.run !== "function") fail(`${args.engine}/adapter.mjs must export run(scene, options)`);
 
 const result = await adapter.run(scene, {
+  ...args,
   dryRun: args.dryRun,
   inputPath,
   cwd: process.cwd()
@@ -72,4 +73,3 @@ console.log(JSON.stringify({
   dryRun: args.dryRun,
   result
 }, null, 2));
-
