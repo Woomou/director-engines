@@ -6,8 +6,9 @@ util.AddNetworkString("qwd_sync_entities")
 local ROOT = "qianwen_director"
 local CONTROL_FILE = ROOT .. "/control.json"
 local STATUS_FILE = ROOT .. "/status.json"
+local PROCESSED_FILE = ROOT .. "/processed_nonce.txt"
 local actors, props = {}, {}
-local active, lastNonce = nil, ""
+local active, lastNonce = nil, file.Read(PROCESSED_FILE, "DATA") or ""
 
 local function vec(t)
   t = t or {}
@@ -110,12 +111,20 @@ handlers.shot_end = broadcast
 local function finish(reason)
   if not active then return end
   broadcast({type = "record_stop", recording = active.job.recording})
+  for _, ply in ipairs(player.GetAll()) do
+    ply:SetNoDraw(false)
+    ply:Freeze(false)
+  end
   status(reason or "completed", {finishedAt = os.time()})
   active = nil
 end
 
 local function startJob(job)
   removeAll()
+  for _, ply in ipairs(player.GetAll()) do
+    ply:SetNoDraw(true)
+    ply:Freeze(true)
+  end
   active = {job = job, startedAt = CurTime(), nextEvent = 1}
   broadcast({type = "record_start", recording = job.recording, durationSec = job.durationSec})
   status("playing", {startedAt = os.time()})
@@ -128,6 +137,8 @@ local function processControl()
   local control = util.JSONToTable(raw)
   if not control or not control.nonce or control.nonce == lastNonce then return end
   lastNonce = control.nonce
+  file.CreateDir(ROOT)
+  file.Write(PROCESSED_FILE, lastNonce)
   if control.action == "stop" then finish("stopped"); return end
   if control.action ~= "play" or not control.jobFile then return end
   local jobRaw = file.Read(ROOT .. "/" .. control.jobFile, "DATA")
