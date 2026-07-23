@@ -1,0 +1,124 @@
+{
+  "version": "1.0",
+  "sceneId": "gmod_three_shot_001",
+  "title": "天台相遇",
+  "gmod": {
+    "map": "gm_construct",
+    "recording": {
+      "mode": "none",
+      "name": "gmod_three_shot_001",
+      "codec": "jpeg",
+      "fps": 30
+    }
+  },
+  "assets": {
+    "actors": {
+      "actor_a": {
+        "displayName": "观察者",
+        "model": "models/Humans/Group01/male_07.mdl"
+      },
+      "actor_b": {
+        "displayName": "来访者",
+        "model": "models/Humans/Group01/female_01.mdl"
+      }
+    },
+    "props": {
+      "case": {
+        "model": "models/props_c17/BriefCase001a.mdl"
+      }
+    }
+  },
+  "beats": [
+    {
+      "shotId": "shot_01_establishing",
+      "durationSec": 4,
+      "camera": {
+        "preset": "wide",
+        "target": "actor_a",
+        "movement": "slow_push_in",
+        "from": {"x": -380, "y": -260, "z": 180},
+        "to": {"x": -260, "y": -180, "z": 135},
+        "fov": 72,
+        "durationSec": 4
+      },
+      "actors": [
+        {
+          "id": "actor_a",
+          "action": "idle",
+          "position": {"x": 0, "y": 0, "z": 0, "yaw": 180}
+        },
+        {
+          "id": "actor_b",
+          "action": "walk",
+          "position": {"x": 115, "y": 55, "z": 0, "yaw": 210}
+        }
+      ],
+      "props": [
+        {
+          "id": "case",
+          "position": {"x": 25, "y": 18, "z": 0, "yaw": 15}
+        }
+      ],
+      "events": [
+        {"atSec": 2, "type": "capture_frame", "payload": {"name": "three_shot_01"}}
+      ]
+    },
+    {
+      "shotId": "shot_02_approach",
+      "durationSec": 4,
+      "camera": {
+        "preset": "medium",
+        "target": "actor_b",
+        "movement": "slow_push_in",
+        "from": {"x": -120, "y": 230, "z": 105},
+        "to": {"x": -75, "y": 165, "z": 90},
+        "fov": 58,
+        "durationSec": 4
+      },
+      "actors": [
+        {
+          "id": "actor_a",
+          "action": "idle",
+          "position": {"x": 0, "y": 0, "z": 0, "yaw": 180}
+        },
+        {
+          "id": "actor_b",
+          "action": "walk",
+          "position": {"x": 70, "y": 28, "z": 0, "yaw": 210}
+        }
+      ],
+      "events": [
+        {"atSec": 2, "type": "capture_frame", "payload": {"name": "three_shot_02"}}
+      ]
+    },
+    {
+      "shotId": "shot_03_reveal",
+      "durationSec": 4,
+      "camera": {
+        "preset": "closeup",
+        "target": "actor_a",
+        "movement": "pull_out",
+        "from": {"x": 145, "y": -85, "z": 68},
+        "to": {"x": 185, "y": -115, "z": 78},
+        "fov": 44,
+        "durationSec": 4
+      },
+      "actors": [
+        {
+          "id": "actor_a",
+          "action": "idle",
+          "position": {"x": 0, "y": 0, "z": 0, "yaw": 180},
+          "lookAt": {"x": 58, "y": 20, "z": 65}
+        },
+        {
+          "id": "actor_b",
+          "action": "idle",
+          "position": {"x": 58, "y": 20, "z": 0, "yaw": 210}
+        }
+      ],
+      "events": [
+        {"atSec": 2, "type": "capture_frame", "payload": {"name": "three_shot_03"}}
+      ]
+    }
+  ]
+}
