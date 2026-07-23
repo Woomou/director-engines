@@ -1,94 +1,150 @@
 # Director Engines
 
-这个目录是“剧本端 -> 引擎端”的最小适配层。剧本端只需要产出统一的 `Scene IR` JSON，不直接关心 GMod、VRChat 或后续其它引擎的控制细节。
+`Scene IR -> Engine Adapter`。上层 AI 只生成场景 JSON，不需要了解 GMod Lua。
 
-## 目录
+## GMod 快速开始
 
-- `run-engine.mjs`: 统一调用入口。
-- `examples/shot-ir.sample.json`: 剧本拆解后的示例镜头 IR。
-- `gmod/`: Garry's Mod 适配器。当前通过写入命令队列文件，让 GMod addon 读取执行。
-- `vrchat/`: VRChat 适配器。当前通过 OSC 向 VRChat 发送 Chatbox 和 Avatar Parameter。
+目标主机默认是 SSH 别名 `amdwsl-zt`，GMod 默认位于：
 
-## 统一调用
+`D:\SteamLibrary\steamapps\common\GarrysMod\garrysmod`
 
-```bash
-node director-engines/run-engine.mjs \
-  --engine gmod \
-  --input director-engines/examples/shot-ir.sample.json \
-  --dry-run
-```
+安装或更新 addon：
 
 ```bash
-node director-engines/run-engine.mjs \
-  --engine vrchat \
-  --input director-engines/examples/shot-ir.sample.json \
-  --dry-run
+pnpm gmod:remote install
 ```
 
-去掉 `--dry-run` 后会执行对应 adapter 的真实输出。
+安装后需要重启 GMod 或重新载入地图。进入单人游戏后查询状态：
 
-## Scene IR 约定
+```bash
+pnpm gmod:remote status
+```
 
-上层只提交类似这样的结构：
+提交场景并自动录制 demo：
+
+```bash
+pnpm gmod:remote submit director-engines/examples/shot-ir.sample.json --record demo
+```
+
+逐帧渲染并准备编码：
+
+```bash
+pnpm gmod:remote submit director-engines/examples/shot-ir.sample.json --record video
+```
+
+直接请求 Source `startmovie`（仅在当前 GMod 构建支持时）：
+
+```bash
+pnpm gmod:remote submit director-engines/examples/shot-ir.sample.json --record startmovie
+```
+
+停止当前任务：
+
+```bash
+pnpm gmod:remote stop
+```
+
+可通过 `--host` 和 `--gmod-root` 覆盖目标；也可设置 `GMOD_DIRECTOR_HOST`、`GMOD_REMOTE_ROOT`。
+
+## Scene IR
+
+每个 beat 是一个镜头。未写 `startSec` 时，镜头自动首尾相接。
 
 ```json
 {
+  "version": "1.0",
   "sceneId": "scene_001",
   "title": "办公室争执",
-  "beats": [
-    {
-      "shotId": "shot_001",
-      "durationSec": 6,
-      "dialogue": "你真的确定要这么做吗？",
-      "camera": {
-        "preset": "medium",
-        "target": "actor_a",
-        "movement": "slow_push_in"
-      },
-      "actors": [
-        {
-          "id": "actor_a",
-          "role": "lead",
-          "emotion": "nervous",
-          "action": "sit"
-        }
-      ],
-      "props": [
-        {
-          "id": "phone",
-          "state": "screen_on"
-        }
-      ]
+  "gmod": {
+    "map": "gm_construct",
+    "recording": {"mode": "demo", "name": "office_argument", "fps": 30}
+  },
+  "assets": {
+    "actors": {
+      "actor_a": {"displayName": "林舟", "model": "models/Humans/Group01/male_07.mdl"}
+    },
+    "props": {
+      "phone": {"model": "models/props_lab/citizenradio.mdl"}
     }
-  ]
+  },
+  "beats": [{
+    "shotId": "shot_001",
+    "durationSec": 6,
+    "camera": {
+      "preset": "medium",
+      "target": "actor_a",
+      "movement": "slow_push_in",
+      "fov": 65,
+      "durationSec": 6
+    },
+    "actors": [{
+      "id": "actor_a",
+      "action": "sit",
+      "position": {"x": 0, "y": 0, "z": 0, "yaw": 90}
+    }],
+    "props": [{
+      "id": "phone",
+      "state": "screen_on",
+      "position": {"x": 18, "y": 12, "z": 40}
+    }],
+    "dialogue": [{
+      "atSec": 0.5,
+      "durationSec": 2.8,
+      "actorId": "actor_a",
+      "text": "你真的确定要这么做吗？",
+      "audio": "qianwen_director/scene_001/line_001.wav"
+    }]
+  }]
 }
 ```
 
-## GMod 当前调用方式
+### 摄像机
 
-GMod adapter 会把 IR 编译为命令队列 JSONL：
+- `preset`: `closeup`、`medium`、`wide`、`over_shoulder`、`low`、`high`
+- `movement`: `static`、`slow_push_in`、`pull_out`
+- 精确控制可提供 `from`、`to`，结构为 `{x,y,z,pitch,yaw,roll}`
+- `target` 指向 actor id；`durationSec` 控制插值时间；`fov` 控制视角
 
-```bash
-GMOD_DIRECTOR_QUEUE="$HOME/Library/Application Support/Steam/steamapps/common/GarrysMod/garrysmod/data/qianwen_director/inbox.jsonl" \
-node director-engines/run-engine.mjs --engine gmod --input director-engines/examples/shot-ir.sample.json
+### 人物动作
+
+- 内置动作别名：`idle`、`stand`、`sit`、`walk`、`run`
+- `sequence` 可直接指定模型自带的 Source sequence，优先于 `action`
+- 同一个 actor id 会被复用，后续镜头可更新位置和动作
+- 动作是否存在取决于具体模型；不存在时实体仍会生成，但不会播放该动作
+
+### 对白
+
+- 字符串形式适合镜头开始即显示的单句对白
+- 数组形式支持每句的 `atSec`、`durationSec`、`actorId`、字幕和音频
+- `audio` 是相对于 `garrysmod/sound` 的路径
+
+### 自定义事件
+
+每个 beat 可提供 `events`：
+
+```json
+{"events":[{"atSec":2.5,"type":"custom_effect","payload":{"name":"flash"}}]}
 ```
 
-然后把 `gmod/lua/qianwen_director.lua` 放进 GMod addon 中，让游戏内 Lua 读取队列并执行。当前 Lua 文件是最小桥接骨架，真实项目里可以逐步补 `spawn_actor`、`set_camera`、`play_dialogue`、`set_prop_state` 等命令的具体实现。
+未知事件会发送到客户端，便于继续扩展 Lua handler。
 
-## VRChat 当前调用方式
+## 录制说明
 
-VRChat adapter 默认向本机 `127.0.0.1:9000` 发送 OSC：
+- `none`: 只播放场景。
+- `demo`: 调用 `record/stop`，文件写入 `garrysmod` 的 demo 目录，最稳定、方便重放。
+- `video`: 在 `PostRender` 中调用 `render.Capture`，按固定帧率写入 `data/qianwen_director/renders/<name>`。
+- `startmovie`: 调用 Source 的 `startmovie/endmovie`；实际可用性取决于当前 GMod/Source 构建。
+
+## 本机模式
+
+如果 Node 与 GMod 在同一系统，可设置 `GMOD_DIRECTOR_DATA` 指向 `garrysmod/data/qianwen_director`，然后执行：
 
 ```bash
-VRCHAT_OSC_HOST=127.0.0.1 \
-VRCHAT_OSC_PORT=9000 \
-node director-engines/run-engine.mjs --engine vrchat --input director-engines/examples/shot-ir.sample.json
+node director-engines/run-engine.mjs --engine gmod --input scene.json --record demo
+node director-engines/gmod/control.mjs status
+node director-engines/gmod/control.mjs stop
 ```
 
-目前会发送：
+## 文件协议
 
-- `/chatbox/input`: 镜头对白。
-- `/avatar/parameters/<name>`: 由 `vrchat.parameterMap` 映射出来的动作、情绪、镜头触发参数。
-
-VRChat 的外部控制能力依赖你自己的 Avatar/World 预先暴露参数。它不能像 GMod 一样任意生成世界对象，所以 adapter 会按能力降级。
-
+Adapter 会先原子化写入 `data/qianwen_director/jobs/<jobId>.json`，再更新 `control.json`。Addon 每 250ms 读取控制文件，按 timeline 的 `atSec` 执行事件，并将状态写入 `status.json`。
